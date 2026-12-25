@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nepali Invoice Generator — Free, Amount in Nepali Words</title>
+<meta name="description" content="Free invoice generator for Nepali small businesses. NPR lakh formatting, 13% VAT option, discount, and total amount in Nepali words. Print or save as PDF.">
+<style>
+:root{--blue:#1769d6;--ink:#14213d;--muted:#5b6b82;--line:#dbe6f5;--bg:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+header{text-align:center;margin:18px 0 22px}h1{font-size:clamp(26px,4vw,40px);margin:0 0 8px}header p{color:var(--muted);margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(23,105,214,.08);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+table{width:100%;border-collapse:collapse;margin-top:8px}th{text-align:left;font-size:13px;color:var(--muted);padding:8px 6px}td{padding:5px 6px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:11px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:15px}
+.btn.secondary{background:#eaf2ff;color:var(--blue)}.btn.danger{background:#fff0f0;color:#c62828;padding:9px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.totals{margin-left:auto;width:min(360px,100%)}.totals div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+.totals .grand{font-size:20px;font-weight:800;color:var(--blue);border-bottom:0}
+.words{background:#eef5ff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px;margin-top:14px}
+.check{display:flex;gap:8px;align-items:center;font-weight:600}.check input{width:auto}
+footer{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
+@media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none;border:0;padding:8px}.wrap{padding:0}input,textarea{border:0;padding:4px 2px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>🧾 Nepali Invoice Generator</h1>
+<p>Free for small businesses in Nepal · NPR lakh format · Amount in Nepali words · Print / Save PDF</p>
+</header>
+
+<section class="card">
+<div class="grid">
+<div><label>Your business name</label><input id="biz" placeholder="Suman Yadav Dev"></div>
+<div><label>Customer name</label><input id="customer" placeholder="Customer / Shop name"></div>
+<div><label>Business address / phone</label><input id="bizInfo" placeholder="Balwa, Nepal"></div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div><label>Invoice no.</label><input id="invNo" value="INV-001"></div>
+<div><label>Date</label><input id="date" type="date"></div>
+</div>
+</div>
+</section>
+
+<section class="card">
+<div class="row"><h2 style="margin:0">Items</h2><button class="btn secondary no-print" id="add">+ Add item</button></div>
+<table><thead><tr><th style="width:46%">Item / Service</th><th>Qty</th><th>Rate (Rs.)</th><th>Amount</th><th class="no-print"></th></tr></thead>
+<tbody id="items"></tbody></table>
+
+<div class="row" style="margin-top:16px;align-items:flex-start">
+<div class="no-print" style="display:grid;gap:12px">
+<label>Discount % <input id="discount" type="number" min="0" max="100" value="0" style="width:110px"></label>
+<label class="check"><input id="vat" type="checkbox"> Add 13% VAT</label>
+</div>
+<div class="totals">
+<div><span>Subtotal</span><strong id="subtotal">Rs. 0.00</strong></div>
+<div id="discountRow"><span>Discount</span><strong id="discountOut">Rs. 0.00</strong></div>
+<div id="vatRow"><span>VAT (13%)</span><strong id="vatOut">Rs. 0.00</strong></div>
+<div class="grand"><span>Total</span><span id="total">Rs. 0.00</span></div>
+</div>
+</div>
+<div class="words"><strong>Amount in words:</strong> <span id="words"></span></div>
+</section>
+
+<div class="row no-print">
+<button class="btn secondary" id="sample">Load sample</button>
+<button class="btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+</div>
+<footer>Open source by <a href="https://sumankumaryadav.com.np">Suman Yadav Dev</a> · Your data stays in your browser (localStorage), nothing is uploaded.</footer>
+</div>
+
+<script type="module">
+import { calculateInvoice } from "./src/invoice.js";
+import { formatNPR } from "./src/nepali-number-words.js";
+const $ = (id) => document.getElementById(id);
+const itemsEl = $("items");
+$("date").value = new Date().toISOString().slice(0,10);
+
+function addRow(name="", qty=1, rate="") {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><input class="name" placeholder="Website design" value="${name.replaceAll('"','&quot;')}"></td>
+  <td><input class="qty" type="number" min="0" step="any" value="${qty}"></td>
+  <td><input class="rate" type="number" min="0" step="any" value="${rate}" placeholder="25000"></td>
+  <td class="amount" style="font-weight:700;white-space:nowrap">Rs. 0.00</td>
+  <td class="no-print"><button class="btn danger" aria-label="Remove item">✕</button></td>`;
+  tr.querySelector(".danger").onclick = () => { tr.remove(); render(); };
+  tr.addEventListener("input", render);
+  itemsEl.appendChild(tr);
+}
+function readItems() {
+  return [...itemsEl.querySelectorAll("tr")].map(tr => ({
+    name: tr.querySelector(".name").value,
+    qty: tr.querySelector(".qty").value,
+    rate: tr.querySelector(".rate").value,
+  }));
+}
+function render() {
+  const r = calculateInvoice(readItems(), { discountPercent: $("discount").value, vat: $("vat").checked });
+  [...itemsEl.querySelectorAll("tr")].forEach((tr,i)=> tr.querySelector(".amount").textContent = formatNPR(r.items[i].amount,{decimals:2}));
+  $("subtotal").textContent = r.subtotalFormatted;
+  $("discountOut").textContent = "- " + formatNPR(r.discount,{decimals:2});
+  $("vatOut").textContent = formatNPR(r.vat,{decimals:2});
+  $("discountRow").style.display = r.discount ? "flex" : "none";
+  $("vatRow").style.display = r.vat ? "flex" : "none";
+  $("total").textContent = r.totalFormatted;
+  $("words").textContent = r.totalInWords;
+  localStorage.setItem("nepali-invoice-draft", JSON.stringify({
+    biz:$("biz").value, bizInfo:$("bizInfo").value, customer:$("customer").value,
+    invNo:$("invNo").value, items:readItems(), discount:$("discount").value, vat:$("vat").checked
+  }));
+}
+$("add").onclick = () => { addRow(); render(); };
+$("discount").addEventListener("input", render);
+$("vat").addEventListener("change", render);
+["biz","bizInfo","customer","invNo"].forEach(id => $(id).addEventListener("input", render));
+$("sample").onclick = () => {
+  $("biz").value = "Suman Yadav Dev"; $("bizInfo").value = "Balwa, Nepal";
+  $("customer").value = "Sample Shop"; itemsEl.innerHTML = "";
+  addRow("Business website design", 1, 25000); addRow("Google Business Profile setup", 1, 5000); render();
+};
+try {
+  const saved = JSON.parse(localStorage.getItem("nepali-invoice-draft") || "null");
+  if (saved?.items?.length) {
+    $("biz").value=saved.biz||""; $("bizInfo").value=saved.bizInfo||"";
+    $("customer").value=saved.customer||""; $("invNo").value=saved.invNo||"INV-001";
+    $("discount").value=saved.discount||0; $("vat").checked=!!saved.vat;
+    saved.items.forEach(i=>addRow(i.name,i.qty,i.rate));
+  } else { addRow("Business website design",1,25000); addRow("",1,""); }
+} catch { addRow("Business website design",1,25000); }
+render();
+</script>
+</body>
+</html>
