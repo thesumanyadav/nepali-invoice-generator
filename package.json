@@ -1,0 +1,12 @@
+{
+  "name": "nepali-invoice-generator",
+  "version": "0.1.0",
+  "description": "Free invoice generator for Nepali small businesses: NPR lakh formatting, 13% VAT option, amount in Nepali words, print/PDF.",
+  "type": "module",
+  "scripts": { "test": "node --test", "start": "npx --yes serve ." },
+  "keywords": ["nepal", "invoice", "nepali", "npr", "vat", "small-business"],
+  "license": "MIT",
+  "author": "Suman Yadav (Suman Yadav Dev)",
+  "homepage": "https://sumankumaryadav.com.np",
+  "engines": { "node": ">=18" }
+}
